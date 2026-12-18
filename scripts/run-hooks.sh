@@ -20,6 +20,7 @@ for component in $components; do
     fi
   fi
 done
+npm --prefix rembr-vscode test
 case "$phase" in
   pre-commit|pre-merge|pre-push) ;;
   *) echo "unknown hook phase: $phase" >&2; exit 2 ;;

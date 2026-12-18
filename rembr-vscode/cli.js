@@ -5,12 +5,18 @@ console.log('🫐 REMBR VS Code RLM Agent Setup v2.0');
 
 const args = process.argv.slice(2);
 const command = args[0];
+function runSetup() {
+  setup(true).catch(error => {
+    console.error(`REMBR setup failed safely: ${error.message}`);
+    process.exitCode = 1;
+  });
+}
 
 switch (command) {
   case 'setup':
   case 'init':
     console.log('Setting up GitHub Copilot with RLM agents, skills, and prompts...\n');
-    setup(true);
+    runSetup();
     break;
   
   case 'help':
@@ -62,7 +68,7 @@ Learn more: https://docs.rembr.ai/rlm-agents
   
   default:
     if (!command) {
-      setup(true);
+      runSetup();
     } else {
       console.error(`Unknown command: ${command}`);
       console.log('Run `npx @rembr/vscode help` for usage information');

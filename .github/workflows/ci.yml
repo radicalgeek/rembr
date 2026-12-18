@@ -76,6 +76,7 @@ jobs:
           cache: npm
           cache-dependency-path: rembr-vscode/package-lock.json
       - run: npm ci --ignore-scripts
+      - run: npm test
       - run: npm audit --audit-level=moderate
 
   integrations:
