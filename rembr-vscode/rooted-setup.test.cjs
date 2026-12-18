@@ -96,7 +96,7 @@ test('npm installs the packed package and performs automatic setup', { timeout: 
   assert.equal(pack.status, 0, pack.stderr);
   const tarball = path.join(base, JSON.parse(pack.stdout)[0].filename);
   fs.writeFileSync(path.join(project, 'package.json'), JSON.stringify({ name: 'fixture', version: '1.0.0', private: true }));
-  const install = spawnSync('npm', ['install', '--offline', '--no-audit', '--no-fund', tarball], {
+  const install = spawnSync('npm', ['install', '--prefer-offline', '--no-audit', '--no-fund', tarball], {
     cwd: project, env: { ...process.env, HOME: home, USERPROFILE: home, npm_config_cache: process.env.npm_config_cache || path.join(os.homedir(), '.npm') }, encoding: 'utf8', timeout: 90000,
   });
   assert.equal(install.status, 0, install.stderr);
@@ -111,7 +111,7 @@ test('packed npm install from nested directory configures the npm project root',
   const tarball = path.join(base, JSON.parse(pack.stdout)[0].filename);
   const nested = path.join(project, 'nested', 'src'); fs.mkdirSync(nested, { recursive: true });
   fs.writeFileSync(path.join(project, 'package.json'), JSON.stringify({ name: 'fixture', version: '1.0.0', private: true }));
-  const install = spawnSync('npm', ['install', '--offline', '--no-audit', '--no-fund', tarball], {
+  const install = spawnSync('npm', ['install', '--prefer-offline', '--no-audit', '--no-fund', tarball], {
     cwd: nested, env: { ...process.env, HOME: home, USERPROFILE: home, npm_config_cache: process.env.npm_config_cache || path.join(os.homedir(), '.npm') }, encoding: 'utf8', timeout: 90000,
   });
   assert.equal(install.status, 0, install.stderr);
@@ -126,7 +126,7 @@ test('packed npm install from a workspace configures the npm workspace root', { 
   const child = path.join(project, 'packages', 'child'); fs.mkdirSync(child, { recursive: true });
   fs.writeFileSync(path.join(project, 'package.json'), JSON.stringify({ name: 'fixture', version: '1.0.0', private: true, workspaces: ['packages/*'] }));
   fs.writeFileSync(path.join(child, 'package.json'), JSON.stringify({ name: 'child', version: '1.0.0' }));
-  const install = spawnSync('npm', ['install', '--offline', '--no-audit', '--no-fund', tarball], {
+  const install = spawnSync('npm', ['install', '--prefer-offline', '--no-audit', '--no-fund', tarball], {
     cwd: child, env: { ...process.env, HOME: home, USERPROFILE: home, npm_config_cache: process.env.npm_config_cache || path.join(os.homedir(), '.npm') }, encoding: 'utf8', timeout: 90000,
   });
   assert.equal(install.status, 0, install.stderr);
@@ -150,7 +150,7 @@ test('packed transitive dependency configures the consuming project root', { tim
   assert.equal(wrapperPack.status, 0, wrapperPack.stderr);
   const wrapperTarball = path.join(base, JSON.parse(wrapperPack.stdout)[0].filename);
   fs.writeFileSync(path.join(project, 'package.json'), JSON.stringify({ name: 'fixture', version: '1.0.0', private: true }));
-  const install = spawnSync('npm', ['install', '--offline', '--no-audit', '--no-fund', wrapperTarball], {
+  const install = spawnSync('npm', ['install', '--prefer-offline', '--no-audit', '--no-fund', wrapperTarball], {
     cwd: project, env: { ...process.env, HOME: home, USERPROFILE: home, npm_config_cache: process.env.npm_config_cache || path.join(os.homedir(), '.npm') }, encoding: 'utf8', timeout: 90000,
   });
   assert.equal(install.status, 0, install.stderr);

@@ -6,6 +6,8 @@ Complete RLM setup with custom agents, skills, prompts, and semantic memory inte
 
 Project installations run setup automatically at the npm project or workspace root using a native rooted filesystem helper and require Node.js 22 or later. Installation fails if the native helper is unavailable. Linux `openat2` provides kernel-enforced path resolution; the helper reports its macOS and Windows directory-rename protections as best effort. Global installs do not configure a project automatically; run `rembr-vscode setup` in a project afterwards. Explicit setup uses the same rooted filesystem operations. The helper confines each operation separately; a process running as the same user can race changes between operations. macOS, Windows and Linux without `openat2` provide best-effort protections. Use operating-system isolation when a hostile process can modify the workspace concurrently.
 
+The native helper must be loadable from `node_modules`. A `noexec` filesystem or an operating-system code integrity policy can prevent it from loading, causing setup to fail safely. Use a location and policy that allow the native addon to load.
+
 ## Quick Start
 
 ```bash
