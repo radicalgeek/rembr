@@ -43,8 +43,8 @@ beforeEach(() => {
   vi.unstubAllEnvs()
   // Isolate from the host machine: a developer's real REMBR_* variables must
   // not leak into plugin config under test.
-  vi.stubEnv("REMBR_API_KEY", "")
-  vi.stubEnv("REMBR_URL", "")
+  vi.stubEnv("REMBR_API_KEY", "test-key")
+  vi.stubEnv("REMBR_URL", "https://rembr.test/mcp")
   vi.stubEnv("REMBR_DISTILL", "false")
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(toolResult("ok")))
 })

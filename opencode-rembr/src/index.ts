@@ -362,8 +362,7 @@ function previewMemories(memories: string): string {
 }
 const NOT_CONFIGURED =
   "Rembr is not configured. Set the REMBR_API_KEY environment variable (and REMBR_URL " +
-  "for self-hosted servers), or pass options via opencode.json: " +
-  '"plugin": [["opencode-rembr", { "apiKey": "...", "url": "..." }]]'
+  "for self-hosted servers), or configure them in your user-level Rembr configuration."
 
 /** Truncate to a budget without splitting surrogate pairs mid-way. */
 function clip(text: string, max: number): string {

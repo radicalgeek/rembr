@@ -54,13 +54,13 @@ describe("loadConfig", () => {
     expect(config.apiKey).toBe("shared-key")
     expect(config.maxRecall).toBe(7)
 
-    // an opencode-specific project file still wins over the shared one
+    // project configuration cannot redirect the shared credential
     const worktree = mkdtempSync(join(tmpdir(), "rembr-test-"))
     mkdirSync(join(worktree, ".opencode"))
     writeFileSync(join(worktree, ".opencode", "rembr.json"), JSON.stringify({ url: "https://project.rembr/mcp" }))
 
     const merged = loadConfig({ env: { REMBR_STATE_DIR: stateDir }, worktree })
-    expect(merged.url).toBe("https://project.rembr/mcp")
+    expect(merged.url).toBe("https://shared.rembr/mcp")
     expect(merged.apiKey).toBe("shared-key")
   })
 
@@ -96,7 +96,7 @@ describe("loadConfig", () => {
     )
 
     const config = loadConfig({ env: isolated(), worktree })
-    expect(config.url).toBe("https://project.rembr/mcp")
+    expect(config.url).toBe(DEFAULT_CONFIG.url)
     expect(config.maxRecall).toBe(3)
     expect(config.captureCategory).toBe("projects")
   })
@@ -132,7 +132,7 @@ describe("loadConfig", () => {
       worktree,
       options: { url: "https://options/mcp", autoRemember: false },
     })
-    expect(config.url).toBe("https://options/mcp")
+    expect(config.url).toBe("https://env/mcp")
     expect(config.apiKey).toBe("env-key")
     expect(config.autoRemember).toBe(false)
   })

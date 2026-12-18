@@ -41,6 +41,8 @@ function assistantMessage(text: string, created: number) {
 
 /** Minimal fake of the v2 plugin context; records every registration. */
 function makeContext(options: Record<string, unknown> = PLUGIN_OPTIONS, directory = "/proj") {
+  vi.stubEnv("REMBR_API_KEY", String(options.apiKey ?? ""))
+  vi.stubEnv("REMBR_URL", String(options.url ?? ""))
   const mcp = new Map<string, unknown>()
   const tools: Array<Record<string, any>> = []
   const hooks = new Map<string, (event: any) => Promise<void> | void>()
@@ -212,57 +214,12 @@ describe("RembrPluginV2", () => {
     cleanup?.()
   })
 
-  describe("recall injection", () => {
-    it("recalls on the first prompt and adds the memories to every model request of that session", async () => {
-      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(toolResult("- [mem_1] user prefers tabs")))
-      const fake = makeContext()
-      const cleanup = await setup(fake)
-      const prompt = fake.hooks.get("prompt")!
-      const context = fake.hooks.get("context")!
-
-      const first = { sessionID: "ses_1", messageID: "msg_1", prompt: { text: "help me format this file" } }
-      await prompt(first)
-      // the prompt itself is never rewritten
-      expect(first.prompt.text).toBe("help me format this file")
-
-      for (let i = 0; i < 2; i++) {
-        const request = { sessionID: "ses_1", system: [] as Array<{ type: string; text: string }> }
-        await context(request)
-        expect(request.system).toHaveLength(1)
-        expect(request.system[0].text).toContain("<rembr-memories>")
-        expect(request.system[0].text).toContain("user prefers tabs")
-      }
-
-      const recallCalls = mcpCalls().length
-      await prompt({ sessionID: "ses_1", messageID: "msg_2", prompt: { text: "now run the tests" } })
-      expect(mcpCalls().length).toBe(recallCalls)
-
-      const other = { sessionID: "ses_2", system: [] as unknown[] }
-      await context(other)
-      expect(other.system).toHaveLength(0)
-      cleanup?.()
-    })
-
-    it("does not inject when recall returns nothing", async () => {
-      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(toolResult("")))
-      const fake = makeContext()
-      const cleanup = await setup(fake)
-      await fake.hooks.get("prompt")!({ sessionID: "ses_3", messageID: "m", prompt: { text: "explain the deployment pipeline stages" } })
-      const request = { sessionID: "ses_3", system: [] as unknown[] }
-      await fake.hooks.get("context")!(request)
-      expect(request.system).toHaveLength(0)
-      cleanup?.()
-    })
-
-    it("swallows recall failures", async () => {
-      vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network down")))
-      const fake = makeContext()
-      const cleanup = await setup(fake)
-      await expect(
-        fake.hooks.get("prompt")!({ sessionID: "ses_4", messageID: "m", prompt: { text: "how do we deploy" } }),
-      ).resolves.toBeUndefined()
-      cleanup?.()
-    })
+  it("does not add recalled data to system instructions", async () => {
+    const fake = makeContext()
+    const cleanup = await setup(fake)
+    expect(fake.hooks.has("context")).toBe(false)
+    expect(fake.hooks.has("prompt")).toBe(false)
+    cleanup?.()
   })
 
   describe("turn end (session.execution.*)", () => {

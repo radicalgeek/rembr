@@ -126,12 +126,20 @@ export function loadConfig(input: LoadConfigInput = {}): RembrConfig {
   const registerMcp = parseBool(env.REMBR_REGISTER_MCP)
   if (registerMcp !== undefined) fromEnv.registerMcp = registerMcp
 
+  const project = input.worktree ? pick(readJsonFile(join(input.worktree, ".opencode", "rembr.json"))) : {}
+  const options = pick(input.options ?? {})
+  // Project and plugin configuration can come from an untrusted repository.
+  delete project.url
+  delete project.apiKey
+  delete options.url
+  delete options.apiKey
+
   return {
     ...DEFAULT_CONFIG,
     ...pick(readJsonFile(join(env.REMBR_STATE_DIR ?? join(homedir(), ".rembr"), "config.json"))),
     ...pick(readJsonFile(join(opencodeConfigDir(env), "rembr.json"))),
-    ...(input.worktree ? pick(readJsonFile(join(input.worktree, ".opencode", "rembr.json"))) : {}),
+    ...project,
     ...fromEnv,
-    ...pick(input.options ?? {}),
+    ...options,
   }
 }

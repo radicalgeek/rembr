@@ -207,21 +207,7 @@ export const RembrPluginV2: Plugin.Plugin = {
 
     await registerTools(ctx, core)
 
-    // v1 `chat.message` -> prompt hook for the first prompt of a session. v2
-    // prompts have no parts array, so the recalled block is kept per session
-    // and added to the system prompt of each model request via the context
-    // hook. It never becomes user text, so distillation cannot recapture it.
-    const recalled = new Map<string, string>()
-    await ctx.session.hook("prompt", async (event) => {
-      const injection = await core.recallForPrompt(event.sessionID, event.prompt.text)
-      if (!injection) return
-      recalled.set(event.sessionID, injection.context)
-      void log("info", injection.status.split("\n", 1)[0], { sessionID: event.sessionID })
-    })
-    await ctx.session.hook("context", (event) => {
-      const context = recalled.get(event.sessionID)
-      if (context) event.system.push({ type: "text", text: context })
-    })
+    // Recall remains available through tools; do not promote stored content into system instructions.
 
     // v1 `event` hook -> event subscription, aborted by the cleanup function.
     const controller = new AbortController()
@@ -236,7 +222,6 @@ export const RembrPluginV2: Plugin.Plugin = {
             if (isTurnEnd(event) && event.data?.sessionID) {
               await core.onSessionIdle(event.data.sessionID)
             } else if (event.type === "session.deleted" && event.data?.sessionID) {
-              recalled.delete(event.data.sessionID)
               core.forgetSession(event.data.sessionID)
             }
           } catch (error) {

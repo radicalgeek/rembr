@@ -135,3 +135,5 @@ npm run build   # tsc → dist/
 Architecture notes and roadmap: [PLAN.md](./PLAN.md). The plugin talks to Rembr with a
 ~150-line stateless MCP client (`src/rembr-client.ts`) — one JSON-RPC `tools/call` POST per
 operation, JSON or SSE responses, one retry on network failure/5xx. No MCP SDK dependency.
+
+Endpoint and API key settings must come from your user-level configuration or environment; repository-local settings and plugin options cannot set them. The v2 plugin provides recall through its tools rather than injecting stored content into system instructions.
