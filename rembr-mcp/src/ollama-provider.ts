@@ -177,12 +177,16 @@ export class AzureOpenAIEmbeddingProvider implements EmbeddingProvider {
     this.embeddingCache = EmbeddingCache.getInstance();
   }
 
-  async generateEmbedding(text: string): Promise<number[]> {
+  async generateEmbedding(text: string, context: ModelConcurrencyOptions = {}): Promise<number[]> {
     const cached = await this.embeddingCache.get(text);
     if (cached) {
       return cached;
     }
 
+    return modelConcurrencyLimiter.withPermit(context, () => this.generateEmbeddingUncached(text));
+  }
+
+  private async generateEmbeddingUncached(text: string): Promise<number[]> {
     const startTime = Date.now();
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 30_000);

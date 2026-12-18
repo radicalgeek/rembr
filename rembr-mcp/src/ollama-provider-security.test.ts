@@ -13,7 +13,28 @@ vi.mock('./ollama-client.js', () => ({
 }));
 vi.mock('./metrics.js', () => ({ trackEmbeddingGeneration: vi.fn() }));
 
-import { OpenAICompatibleEmbeddingProvider } from './ollama-provider.js';
+import { AzureOpenAIEmbeddingProvider, OpenAICompatibleEmbeddingProvider } from './ollama-provider.js';
+
+describe('Azure embedding admission', () => {
+  it('limits simultaneous requests for a tenant and releases a permit after completion', async () => {
+    cacheGet.mockReset().mockResolvedValue(null);
+    cacheSet.mockReset().mockResolvedValue(undefined);
+    const pending: Array<(value: Response) => void> = [];
+    const fetchMock = vi.fn(() => new Promise<Response>(resolve => pending.push(resolve)));
+    vi.stubGlobal('fetch', fetchMock);
+    const provider = new AzureOpenAIEmbeddingProvider('https://models.test', 'embed', 'test-key', '1', 3);
+    const context = { tenantId: '550e8400-e29b-41d4-a716-446655440000' };
+    const requests = ['one', 'two', 'three'].map(text => provider.generateEmbedding(text, context));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const response = () => new Response(JSON.stringify({ data: [{ embedding: [1, 2, 3] }] }));
+    pending[0](response());
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    pending[1](response());
+    pending[2](response());
+    await expect(Promise.all(requests)).resolves.toHaveLength(3);
+    vi.unstubAllGlobals();
+  });
+});
 
 describe('OpenAI-compatible embedding boundary', () => {
   beforeEach(() => {
