@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { withTransaction } from './security/transaction-cleanup.js';
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
@@ -6348,8 +6349,7 @@ case 'context_analytics': {
                 assertPIIOperationAllowed('batch_scan', tenantPlan);
                 const limit = Math.min((args?.limit as number) || 100, 100);
                 const client = await this.pool.connect();
-                try {
-                  await client.query('BEGIN');
+                return await withTransaction(client, async (commit) => {
                   await client.query('SELECT set_config($1, $2, true)', ['app.current_tenant', tenantId]);
                   
                   // Get only unscanned memories in this credential's exact
@@ -6417,7 +6417,7 @@ case 'context_analytics': {
                   }
 
                   trackMcpToolCall('pii', 'success', tenantId, (Date.now() - startTime) / 1000);
-                  await client.query('COMMIT');
+                  await commit();
                   return {
                     content: [{
                       type: 'text',
@@ -6430,12 +6430,7 @@ case 'context_analytics': {
                       }, null, 2)
                     }]
                   };
-                } catch (error) {
-                  try { await client.query('ROLLBACK'); } catch {}
-                  throw error;
-                } finally {
-                  client.release();
-                }
+                });
               }
 
               default:
